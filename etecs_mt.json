@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.0.0",
+  "nome": "Cadastro de ETECs monitoradas - Mato Grosso",
+  "finalidade": "Cadastro-base das 17 ETECs monitoradas pelo Radar. Município não deve ser usado isoladamente para confirmar vínculo institucional.",
+  "quantidade_esperada": 17,
+  "regras_de_identificacao": [
+    "Priorizar o código institucional quando estiver presente no ato.",
+    "Usar nome oficial e aliases somente depois de validação documental.",
+    "Não confirmar uma ETEC apenas porque o município aparece no texto.",
+    "Em atos fora de sede, preservar separadamente a ETEC mantenedora e o município da oferta."
+  ],
+  "etecs": [
+    {
+      "codigo": 321,
+      "municipio_referencia": "Diamantino",
+      "nome_oficial": null,
+      "aliases_verificados": []
+    },
+    {
+      "codigo": 617,
+      "municipio_referencia": "Alta Floresta",
+      "nome_oficial": null,
+      "aliases_verificados": []
+    },
+    {
+      "codigo": 656,
+      "municipio_referencia": "Sinop",
+      "nome_oficial": null,
+      "aliases_verificados": []
+    },
+    {
+      "codigo": 657,
+      "municipio_referencia": "Tangará da Serra",
+      "nome_oficial": null,
+      "aliases_verificados": []
+    },
+    {
+      "codigo": 867,
+      "municipio_referencia": "Rondonópolis",
+      "nome_oficial": null,
+      "aliases_verificados": []
+    },
+    {
+      "codigo": 1437,
+      "municipio_referencia": "Barra do Garças",
+      "nome_oficial": null,
+      "aliases_verificados": []
+    },
+    {
+      "codigo": 1621,
+      "municipio_referencia": "Poxoréu",
+      "nome_oficial": null,
+      "aliases_verificados": []
+    },
+    {
+      "codigo": 2392,
+      "municipio_referencia": "Campo Verde",
+      "nome_oficial": null,
+      "aliases_verificados": []
+    },
+    {
+      "codigo": 3337,
+      "municipio_referencia": "Lucas do Rio Verde",
+      "nome_oficial": null,
+      "aliases_verificados": []
+    },
+    {
+      "codigo": 3905,
+      "municipio_referencia": "Cuiabá",
+      "nome_oficial": null,
+      "aliases_verificados": []
+    },
+    {
+      "codigo": 4858,
+      "municipio_referencia": "Cáceres",
+      "nome_oficial": null,
+      "aliases_verificados": []
+    },
+    {
+      "codigo": 5002,
+      "municipio_referencia": "Água Boa",
+      "nome_oficial": null,
+      "aliases_verificados": []
+    },
+    {
+      "codigo": 5003,
+      "municipio_referencia": "Primavera do Leste",
+      "nome_oficial": null,
+      "aliases_verificados": []
+    },
+    {
+      "codigo": 5008,
+      "municipio_referencia": "Matupá",
+      "nome_oficial": null,
+      "aliases_verificados": []
+    },
+    {
+      "codigo": 5009,
+      "municipio_referencia": "Juara",
+      "nome_oficial": null,
+      "aliases_verificados": []
+    },
+    {
+      "codigo": 5010,
+      "municipio_referencia": "Sorriso",
+      "nome_oficial": null,
+      "aliases_verificados": []
+    },
+    {
+      "codigo": 5107,
+      "municipio_referencia": "Várzea Grande",
+      "nome_oficial": null,
+      "aliases_verificados": []
+    }
+  ]
+}
