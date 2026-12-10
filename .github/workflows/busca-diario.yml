@@ -1,30 +1,35 @@
-
-    
-  
-name: Busca IOMAT - Pesquisa no Diario Oficial
+name: Busca IOMAT - Atos das 17 ETECs
 
 on:
   workflow_dispatch:
     inputs:
+      modo:
+        description: 'Modo de pesquisa'
+        required: true
+        default: 'atos'
+        type: choice
+        options:
+          - atos
+          - termo
       data:
-        description: 'Data da edicao (AAAA-MM-DD ou DD/MM/AAAA). Vazio = hoje em Mato Grosso.'
+        description: 'Data da edição (AAAA-MM-DD ou DD/MM/AAAA). Vazio = hoje em Mato Grosso.'
         required: false
         default: ''
         type: string
-      termo:
-        description: 'Nome ou expressao que deseja localizar.'
+      diario_id:
+        description: 'ID do Diário Oficial do Estado'
         required: true
+        default: '1'
+        type: string
+      termo:
+        description: 'Usado somente no modo termo: nome ou expressão para localizar.'
+        required: false
         default: 'ANDRESSA CERVIERI BONAPARTE'
         type: string
       pagina:
-        description: 'Numero da pagina impressa esperada.'
-        required: true
+        description: 'Usado somente no modo termo: página impressa esperada.'
+        required: false
         default: '297'
-        type: string
-      diario_id:
-        description: 'ID do Diario Oficial do Estado.'
-        required: true
-        default: '1'
         type: string
 
 permissions:
@@ -37,10 +42,11 @@ concurrency:
 jobs:
   pesquisar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       PYTHONUNBUFFERED: '1'
       TZ: America/Cuiaba
+      SEARCH_MODE: ${{ inputs.modo }}
       SEARCH_DATE: ${{ inputs.data }}
       SEARCH_TERM: ${{ inputs.termo }}
       SEARCH_PAGE: ${{ inputs.pagina }}
@@ -57,31 +63,51 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
 
-      - name: Instalar dependencias
+      - name: Instalar Tesseract OCR em português e inglês
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-por tesseract-ocr-eng
+          tesseract --list-langs
+
+      - name: Instalar dependencias Python
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Validar codigo
+      - name: Validar codigo e configuracoes
         run: |
-          python -m py_compile main.py
-          python -c "import main; assert main.normalizar('Andressa Cervieri Bonaparte') == 'ANDRESSA CERVIERI BONAPARTE'; print('Validacao local do modulo OK')"
+          set -euo pipefail
+          python -m compileall -q main.py detector_atos.py tests
+          python - <<'PY'
+          from detector_atos import load_config
+          rules, schools = load_config('regras_atos.json', 'etecs_mt.json')
+          assert len(rules['tipos_de_ato']) == 13
+          assert len(rules['cursos_tecnicos']) == 100
+          assert len(schools['etecs']) == 17
+          print('Configuração validada: 13 tipos, 100 cursos e 17 ETECs.')
+          PY
+          python -m unittest discover -s tests -v
 
-      - name: Pesquisar no Diario Oficial
+      - name: Executar pesquisa
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p reports
 
           args=(
-            --termo "$SEARCH_TERM"
-            --pagina "$SEARCH_PAGE"
+            --modo "$SEARCH_MODE"
             --diario-id "$DIARIO_ID"
             --output reports/resultado.json
           )
 
           if [[ -n "$SEARCH_DATE" ]]; then
             args+=(--data "$SEARCH_DATE")
+          fi
+
+          if [[ "$SEARCH_MODE" == "termo" ]]; then
+            args+=(--termo "$SEARCH_TERM" --pagina "$SEARCH_PAGE")
+          else
+            args+=(--regras regras_atos.json --etecs etecs_mt.json)
           fi
 
           python main.py "${args[@]}"
@@ -93,5 +119,4 @@ jobs:
           name: busca-iomat-${{ github.run_id }}
           path: reports/resultado.json
           if-no-files-found: warn
-          retention-days: 14
-
+          retention-days: 30
