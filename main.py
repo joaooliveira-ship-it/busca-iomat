@@ -273,6 +273,68 @@ def download_pdf(diary_id: str, edition_id: str) -> bytes:
     return content
 
 
+def pdf_page_count(pdf_bytes: bytes) -> int:
+    """Retorna a quantidade de páginas de um PDF."""
+    try:
+        document = pymupdf.open(
+            stream=pdf_bytes,
+            filetype="pdf"
+        )
+    except Exception as exc:
+        raise BuscaIOMATError(
+            f"Não foi possível verificar as páginas do PDF: {exc}"
+        ) from exc
+
+    try:
+        total = int(document.page_count)
+
+        if total < 1:
+            raise BuscaIOMATError(
+                "PDF sem páginas válidas."
+            )
+
+        return total
+
+    finally:
+        document.close()
+
+
+def select_main_pdf(
+    candidates: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Seleciona o PDF com maior número de páginas."""
+
+    if not candidates:
+        raise BuscaIOMATError(
+            "Nenhum PDF disponível para seleção."
+        )
+
+    maior_numero_paginas = max(
+        item["total_paginas_pdf"]
+        for item in candidates
+    )
+
+    maiores = [
+        item for item in candidates
+        if item["total_paginas_pdf"] == maior_numero_paginas
+    ]
+
+    if len(maiores) != 1:
+        ids = [
+            str(item["edition_id"])
+            for item in maiores
+        ]
+
+        raise BuscaIOMATError(
+            "Empate entre PDFs com "
+            f"{maior_numero_paginas} páginas. "
+            f"IDs envolvidos: {ids}. "
+            "Seleção automática bloqueada."
+        )
+
+    return maiores[0]
+
+
 def printed_page_number(page_text: str) -> int | None:
     normalized = normalizar(page_text)
     numbers = {int(n) for n in re.findall(r"\bPAGINA\s+0*(\d+)\b", normalized)}
