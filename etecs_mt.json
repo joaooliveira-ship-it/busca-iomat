@@ -14,103 +14,188 @@
       "codigo": 321,
       "municipio_referencia": "Diamantino",
       "nome_oficial": null,
-      "aliases_verificados": []
+      "aliases_verificados": [],
+      "aliases_busca": [
+        "ETEC DE Diamantino",
+        "ESCOLA TECNICA ESTADUAL DE Diamantino"
+      ],
+      "fonte_aliases_busca": "Diretório de instituições anteriormente fornecido no projeto; nomes usados apenas como aliases de busca, não como comprovação de denominação legal vigente."
     },
     {
       "codigo": 617,
       "municipio_referencia": "Alta Floresta",
       "nome_oficial": null,
-      "aliases_verificados": []
+      "aliases_verificados": [],
+      "aliases_busca": [
+        "ETEC DE Alta Floresta",
+        "ESCOLA TECNICA ESTADUAL DE Alta Floresta"
+      ],
+      "fonte_aliases_busca": "Diretório de instituições anteriormente fornecido no projeto; nomes usados apenas como aliases de busca, não como comprovação de denominação legal vigente."
     },
     {
       "codigo": 656,
       "municipio_referencia": "Sinop",
       "nome_oficial": null,
-      "aliases_verificados": []
+      "aliases_verificados": [],
+      "aliases_busca": [
+        "ETEC DE Sinop",
+        "ESCOLA TECNICA ESTADUAL DE Sinop"
+      ],
+      "fonte_aliases_busca": "Diretório de instituições anteriormente fornecido no projeto; nomes usados apenas como aliases de busca, não como comprovação de denominação legal vigente."
     },
     {
       "codigo": 657,
       "municipio_referencia": "Tangará da Serra",
       "nome_oficial": null,
-      "aliases_verificados": []
+      "aliases_verificados": [],
+      "aliases_busca": [
+        "ETEC DE Tangará da Serra",
+        "ESCOLA TECNICA ESTADUAL DE Tangará da Serra"
+      ],
+      "fonte_aliases_busca": "Diretório de instituições anteriormente fornecido no projeto; nomes usados apenas como aliases de busca, não como comprovação de denominação legal vigente."
     },
     {
       "codigo": 867,
       "municipio_referencia": "Rondonópolis",
       "nome_oficial": null,
-      "aliases_verificados": []
+      "aliases_verificados": [],
+      "aliases_busca": [
+        "ETEC DE Rondonópolis",
+        "ESCOLA TECNICA ESTADUAL DE Rondonópolis"
+      ],
+      "fonte_aliases_busca": "Diretório de instituições anteriormente fornecido no projeto; nomes usados apenas como aliases de busca, não como comprovação de denominação legal vigente."
     },
     {
       "codigo": 1437,
       "municipio_referencia": "Barra do Garças",
       "nome_oficial": null,
-      "aliases_verificados": []
+      "aliases_verificados": [],
+      "aliases_busca": [
+        "ETEC DE Barra do Garças",
+        "ESCOLA TECNICA ESTADUAL DE Barra do Garças"
+      ],
+      "fonte_aliases_busca": "Diretório de instituições anteriormente fornecido no projeto; nomes usados apenas como aliases de busca, não como comprovação de denominação legal vigente."
     },
     {
       "codigo": 1621,
       "municipio_referencia": "Poxoréu",
       "nome_oficial": null,
-      "aliases_verificados": []
+      "aliases_verificados": [],
+      "aliases_busca": [
+        "ETEC DE Poxoréu",
+        "ESCOLA TECNICA ESTADUAL DE Poxoréu"
+      ],
+      "fonte_aliases_busca": "Diretório de instituições anteriormente fornecido no projeto; nomes usados apenas como aliases de busca, não como comprovação de denominação legal vigente."
     },
     {
       "codigo": 2392,
       "municipio_referencia": "Campo Verde",
       "nome_oficial": null,
-      "aliases_verificados": []
+      "aliases_verificados": [],
+      "aliases_busca": [
+        "ETEC DE Campo Verde",
+        "ESCOLA TECNICA ESTADUAL DE Campo Verde"
+      ],
+      "fonte_aliases_busca": "Diretório de instituições anteriormente fornecido no projeto; nomes usados apenas como aliases de busca, não como comprovação de denominação legal vigente."
     },
     {
       "codigo": 3337,
       "municipio_referencia": "Lucas do Rio Verde",
       "nome_oficial": null,
-      "aliases_verificados": []
+      "aliases_verificados": [],
+      "aliases_busca": [
+        "ETEC DE Lucas do Rio Verde",
+        "ESCOLA TECNICA ESTADUAL DE Lucas do Rio Verde"
+      ],
+      "fonte_aliases_busca": "Diretório de instituições anteriormente fornecido no projeto; nomes usados apenas como aliases de busca, não como comprovação de denominação legal vigente."
     },
     {
       "codigo": 3905,
       "municipio_referencia": "Cuiabá",
       "nome_oficial": null,
-      "aliases_verificados": []
+      "aliases_verificados": [],
+      "aliases_busca": [
+        "ETEC DE Cuiabá",
+        "ESCOLA TECNICA ESTADUAL DE Cuiabá"
+      ],
+      "fonte_aliases_busca": "Diretório de instituições anteriormente fornecido no projeto; nomes usados apenas como aliases de busca, não como comprovação de denominação legal vigente."
     },
     {
       "codigo": 4858,
       "municipio_referencia": "Cáceres",
       "nome_oficial": null,
-      "aliases_verificados": []
+      "aliases_verificados": [],
+      "aliases_busca": [
+        "ETEC DE Cáceres",
+        "ESCOLA TECNICA ESTADUAL DE Cáceres"
+      ],
+      "fonte_aliases_busca": "Diretório de instituições anteriormente fornecido no projeto; nomes usados apenas como aliases de busca, não como comprovação de denominação legal vigente."
     },
     {
       "codigo": 5002,
       "municipio_referencia": "Água Boa",
       "nome_oficial": null,
-      "aliases_verificados": []
+      "aliases_verificados": [],
+      "aliases_busca": [
+        "ETEC DE Água Boa",
+        "ESCOLA TECNICA ESTADUAL DE Água Boa"
+      ],
+      "fonte_aliases_busca": "Diretório de instituições anteriormente fornecido no projeto; nomes usados apenas como aliases de busca, não como comprovação de denominação legal vigente."
     },
     {
       "codigo": 5003,
       "municipio_referencia": "Primavera do Leste",
       "nome_oficial": null,
-      "aliases_verificados": []
+      "aliases_verificados": [],
+      "aliases_busca": [
+        "ETEC DE Primavera do Leste",
+        "ESCOLA TECNICA ESTADUAL DE Primavera do Leste"
+      ],
+      "fonte_aliases_busca": "Diretório de instituições anteriormente fornecido no projeto; nomes usados apenas como aliases de busca, não como comprovação de denominação legal vigente."
     },
     {
       "codigo": 5008,
       "municipio_referencia": "Matupá",
       "nome_oficial": null,
-      "aliases_verificados": []
+      "aliases_verificados": [],
+      "aliases_busca": [
+        "ETEC DE Matupá",
+        "ESCOLA TECNICA ESTADUAL DE Matupá"
+      ],
+      "fonte_aliases_busca": "Diretório de instituições anteriormente fornecido no projeto; nomes usados apenas como aliases de busca, não como comprovação de denominação legal vigente."
     },
     {
       "codigo": 5009,
       "municipio_referencia": "Juara",
       "nome_oficial": null,
-      "aliases_verificados": []
+      "aliases_verificados": [],
+      "aliases_busca": [
+        "ETEC DE Juara",
+        "ESCOLA TECNICA ESTADUAL DE Juara"
+      ],
+      "fonte_aliases_busca": "Diretório de instituições anteriormente fornecido no projeto; nomes usados apenas como aliases de busca, não como comprovação de denominação legal vigente."
     },
     {
       "codigo": 5010,
       "municipio_referencia": "Sorriso",
       "nome_oficial": null,
-      "aliases_verificados": []
+      "aliases_verificados": [],
+      "aliases_busca": [
+        "ETEC DE Sorriso",
+        "ESCOLA TECNICA ESTADUAL DE Sorriso"
+      ],
+      "fonte_aliases_busca": "Diretório de instituições anteriormente fornecido no projeto; nomes usados apenas como aliases de busca, não como comprovação de denominação legal vigente."
     },
     {
       "codigo": 5107,
       "municipio_referencia": "Várzea Grande",
       "nome_oficial": null,
-      "aliases_verificados": []
+      "aliases_verificados": [],
+      "aliases_busca": [
+        "ETEC DE Várzea Grande",
+        "ESCOLA TECNICA ESTADUAL DE Várzea Grande"
+      ],
+      "fonte_aliases_busca": "Diretório de instituições anteriormente fornecido no projeto; nomes usados apenas como aliases de busca, não como comprovação de denominação legal vigente."
     }
   ]
 }
