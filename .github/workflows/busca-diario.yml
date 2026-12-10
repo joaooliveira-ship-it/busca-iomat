@@ -1,0 +1,97 @@
+
+    
+  
+name: Busca IOMAT - Pesquisa no Diario Oficial
+
+on:
+  workflow_dispatch:
+    inputs:
+      data:
+        description: 'Data da edicao (AAAA-MM-DD ou DD/MM/AAAA). Vazio = hoje em Mato Grosso.'
+        required: false
+        default: ''
+        type: string
+      termo:
+        description: 'Nome ou expressao que deseja localizar.'
+        required: true
+        default: 'ANDRESSA CERVIERI BONAPARTE'
+        type: string
+      pagina:
+        description: 'Numero da pagina impressa esperada.'
+        required: true
+        default: '297'
+        type: string
+      diario_id:
+        description: 'ID do Diario Oficial do Estado.'
+        required: true
+        default: '1'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: busca-iomat-manual
+  cancel-in-progress: false
+
+jobs:
+  pesquisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUNBUFFERED: '1'
+      TZ: America/Cuiaba
+      SEARCH_DATE: ${{ inputs.data }}
+      SEARCH_TERM: ${{ inputs.termo }}
+      SEARCH_PAGE: ${{ inputs.pagina }}
+      DIARIO_ID: ${{ inputs.diario_id }}
+
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Validar codigo
+        run: |
+          python -m py_compile main.py
+          python -c "import main; assert main.normalizar('Andressa Cervieri Bonaparte') == 'ANDRESSA CERVIERI BONAPARTE'; print('Validacao local do modulo OK')"
+
+      - name: Pesquisar no Diario Oficial
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+
+          args=(
+            --termo "$SEARCH_TERM"
+            --pagina "$SEARCH_PAGE"
+            --diario-id "$DIARIO_ID"
+            --output reports/resultado.json
+          )
+
+          if [[ -n "$SEARCH_DATE" ]]; then
+            args+=(--data "$SEARCH_DATE")
+          fi
+
+          python main.py "${args[@]}"
+
+      - name: Disponibilizar relatorio da pesquisa
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: busca-iomat-${{ github.run_id }}
+          path: reports/resultado.json
+          if-no-files-found: warn
+          retention-days: 14
+
