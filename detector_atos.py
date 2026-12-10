@@ -103,17 +103,25 @@ def _validate_config(rules: dict[str, Any], schools: dict[str, Any]) -> None:
         raise DetectorConfigError("regras_atos.json deve conter exatamente 100 cursos_tecnicos.")
     if not isinstance(etecs, list) or len(etecs) != 17:
         raise DetectorConfigError("etecs_mt.json deve conter exatamente 17 ETECs.")
-    for label, items, required in (
-        ("tipos_de_ato", acts, ("id", "expressao_original", "expressao_normalizada")),
-        ("cursos_tecnicos", courses, ("id", "nome_original", "nome_normalizado")),
+
+    for label, items, original_field, normalized_field in (
+        ("tipos_de_ato", acts, "expressao_original", "expressao_normalizada"),
+        ("cursos_tecnicos", courses, "nome_original", "nome_normalizado"),
     ):
         seen: set[str] = set()
         for item in items:
-            if not isinstance(item, dict) or any(not item.get(k) for k in required):
+            required = ("id", original_field, normalized_field)
+            if not isinstance(item, dict) or any(not item.get(key) for key in required):
                 raise DetectorConfigError(f"Item inválido em {label}: campos obrigatórios ausentes.")
             if item["id"] in seen:
                 raise DetectorConfigError(f"ID duplicado em {label}: {item['id']}.")
             seen.add(item["id"])
+            if normalize_text(item[original_field]) != item[normalized_field]:
+                raise DetectorConfigError(f"Texto normalizado divergente em {label}: {item['id']}.")
+            aliases = item.get("aliases", [])
+            if not isinstance(aliases, list) or any(not isinstance(alias, str) for alias in aliases):
+                raise DetectorConfigError(f"Aliases inválidos em {label}: {item['id']}.")
+
     codes: set[int] = set()
     for school in etecs:
         if not isinstance(school, dict) or not isinstance(school.get("codigo"), int):
@@ -122,7 +130,19 @@ def _validate_config(rules: dict[str, Any], schools: dict[str, Any]) -> None:
             raise DetectorConfigError(f"Código de ETEC duplicado: {school['codigo']}.")
         if not school.get("municipio_referencia"):
             raise DetectorConfigError(f"ETEC {school['codigo']} sem município de referência.")
+        for alias_key in ("aliases_verificados", "aliases_busca"):
+            aliases = school.get(alias_key, [])
+            if not isinstance(aliases, list) or any(not isinstance(alias, str) for alias in aliases):
+                raise DetectorConfigError(f"ETEC {school['codigo']}: {alias_key} deve ser uma lista de textos.")
         codes.add(school["codigo"])
+
+    expected_codes = {321, 617, 656, 657, 867, 1437, 1621, 2392, 3337, 3905, 4858, 5002, 5003, 5008, 5009, 5010, 5107}
+    if codes != expected_codes:
+        missing = sorted(expected_codes - codes)
+        unexpected = sorted(codes - expected_codes)
+        raise DetectorConfigError(
+            f"Cadastro das ETECs diverge da lista do projeto; ausentes={missing}; inesperados={unexpected}."
+        )
 
 
 def load_config(rules_path: str | Path, schools_path: str | Path) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -195,7 +215,9 @@ def _find_school_evidence(segment: str, schools: dict[str, Any]) -> list[dict[st
         code = str(school["codigo"])
         municipality = normalize_text(school["municipio_referencia"])
         verified_names = [school.get("nome_oficial") or ""] + list(school.get("aliases_verificados") or [])
+        search_aliases = list(school.get("aliases_busca") or [])
         matched_names = [name for name in verified_names if name and normalize_text(name) in normalized_segment]
+        matched_search_aliases = [name for name in search_aliases if name and normalize_text(name) in normalized_segment]
         code_pattern = re.compile(
             r"(?:\b(?:ETEC|CODIGO|COD|INSTITUICAO|INSTITUICAO DE ENSINO)\s*(?:N[ºO.]?\s*)?" + re.escape(code) + r"\b)"
             r"|(?:\b" + re.escape(code) + r"\s*(?:ETEC|ESCOLA TECNICA)\b)"
@@ -213,19 +235,24 @@ def _find_school_evidence(segment: str, schools: dict[str, Any]) -> list[dict[st
                     city_match = True
                     city_context = marker
                     break
-        if matched_names or code_match or city_match:
+        if matched_names or matched_search_aliases or code_match or city_match:
+            if matched_names:
+                evidence_level = "NOME_OFICIAL_OU_ALIAS_VERIFICADO"
+            elif code_match:
+                evidence_level = "CODIGO_INSTITUCIONAL_EXPLICITO"
+            elif matched_search_aliases:
+                evidence_level = "ALIAS_DE_BUSCA_NAO_VALIDADO"
+            else:
+                evidence_level = "MUNICIPIO_COM_CONTEXTO_INSTITUCIONAL"
             found.append({
                 "codigo": school["codigo"],
                 "municipio_referencia": school["municipio_referencia"],
                 "nome_oficial_correspondente": matched_names,
+                "aliases_de_busca_correspondentes": matched_search_aliases,
                 "codigo_institucional_explicito": code_match,
                 "municipio_com_contexto_institucional": city_match,
                 "marcador_institucional": city_context or None,
-                "nivel_evidencia": (
-                    "NOME_OFICIAL_OU_ALIAS_VERIFICADO" if matched_names
-                    else "CODIGO_INSTITUCIONAL_EXPLICITO" if code_match
-                    else "MUNICIPIO_COM_CONTEXTO_INSTITUCIONAL"
-                ),
+                "nivel_evidencia": evidence_level,
             })
     return found
 
@@ -260,7 +287,7 @@ def detect_acts(
     pages: Iterable[dict[str, Any]],
     rules: dict[str, Any],
     schools: dict[str, Any],
-    max_segment_chars: int = 9000,
+    max_segment_chars: int = 3500,
 ) -> dict[str, Any]:
     """Detecta atos candidatos, sem declarar confirmação jurídica.
 
@@ -299,9 +326,24 @@ def detect_acts(
 
     for index, act in enumerate(act_matches):
         next_start = act_matches[index + 1].start if index + 1 < len(act_matches) else len(normalized_full)
-        # Os offsets dos matches são do texto normalizado; a janela conservadora
-        # usa o próximo tipo de ato e um limite máximo de caracteres normalizados.
-        segment_end = min(next_start, act.start + max_segment_chars)
+        # Limites conservadores: próximo cabeçalho, marcador de encerramento
+        # documental ou janela máxima. Isso reduz associação de cursos de atos vizinhos.
+        hard_end = min(next_start, act.start + max_segment_chars)
+        after_act = normalized_full[act.end:hard_end]
+        closure_pattern = re.compile(
+            r"\b(?:PUBLICADA REGISTRADA CUMPRA SE|PUBLICADO REGISTRADO CUMPRA SE|"
+            r"PUBLIQUE SE REGISTRE SE CUMPRA SE|REGISTRE SE PUBLIQUE SE CUMPRA SE)\b"
+        )
+        closure = closure_pattern.search(after_act)
+        if closure:
+            segment_end = act.end + closure.end()
+            segment_end_reason = "MARCADOR_DE_ENCERRAMENTO"
+        elif next_start < len(normalized_full) and next_start <= act.start + max_segment_chars:
+            segment_end = next_start
+            segment_end_reason = "PROXIMO_TIPO_DE_ATO"
+        else:
+            segment_end = hard_end
+            segment_end_reason = "LIMITE_CONSERVADOR_DE_CARACTERES"
         segment_normalized = normalized_full[act.start:segment_end]
 
         # Curso deve aparecer depois do cabeçalho do ato e antes do próximo ato.
@@ -323,6 +365,8 @@ def detect_acts(
         if segment_courses and school_evidence:
             if any(e["nivel_evidencia"] in {"NOME_OFICIAL_OU_ALIAS_VERIFICADO", "CODIGO_INSTITUCIONAL_EXPLICITO"} for e in school_evidence):
                 status = "CANDIDATO_FORTE_REQUER_REVISAO_HUMANA"
+            elif any(e["nivel_evidencia"] == "ALIAS_DE_BUSCA_NAO_VALIDADO" for e in school_evidence):
+                status = "CANDIDATO_COM_ALIAS_ETEC_NAO_VALIDADO"
             else:
                 status = "CANDIDATO_COM_MUNICIPIO_REQUER_REVISAO"
         elif segment_courses:
@@ -340,6 +384,7 @@ def detect_acts(
             "cursos_encontrados": [m.as_dict() for m in segment_courses],
             "etecs_evidencias": school_evidence,
             "paginas_envolvidas": touched_pages,
+            "limite_do_segmento": segment_end_reason,
             "observacao": (
                 "Candidato detectado por regras textuais. Exige conferência do ato completo, da instituição mantenedora e do município da oferta."
             ),
@@ -372,11 +417,13 @@ def detect_acts(
             "Este motor não confirma validade jurídica; todos os candidatos exigem revisão da publicação original.",
             "O cadastro atual das ETECs contém códigos e municípios, mas ainda não contém nomes oficiais verificados.",
             "Município isolado nunca é suficiente para confirmar uma ETEC.",
+            "Aliases de busca cadastrados sem validação documental são evidência auxiliar e exigem revisão.",
             "Páginas sem texto extraível tornam a cobertura incompleta até executar OCR ou verificar o PDF visualmente.",
         ] if pages_without_text else [
             "Este motor identifica candidatos textuais; a confirmação final exige revisão do ato e vínculo institucional.",
             "O cadastro atual das ETECs contém códigos e municípios, mas ainda não contém nomes oficiais verificados.",
             "Município isolado nunca é suficiente para confirmar uma ETEC.",
+            "Aliases de busca cadastrados sem validação documental são evidência auxiliar e exigem revisão.",
         ],
         "sem_planilha": True,
         "sem_webhook": True,
