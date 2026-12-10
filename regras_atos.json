@@ -1,0 +1,697 @@
+{
+  "schema_version": "1.0.0",
+  "nome": "Dicionário de atos regulatórios e cursos técnicos das ETECs de Mato Grosso",
+  "finalidade": "Vocabulário de busca para identificar candidatos a atos no Diário Oficial de Mato Grosso. Este arquivo não confirma sozinho a validade de um ato.",
+  "regras_de_comparacao": {
+    "normalizacao": [
+      "Comparar em maiúsculas.",
+      "Desconsiderar acentos na chave normalizada.",
+      "Padronizar pontuação e sequências de espaços.",
+      "Preservar a expressão original para auditoria."
+    ],
+    "aliases": "Nenhum sinônimo ou alias adicional foi inventado. Acrescentar variações somente após validação documental.",
+    "alerta": "Encontrar um tipo de ato ou um curso isoladamente não confirma uma publicação. A confirmação depende do contexto do ato, do curso, da ETEC e das evidências textuais."
+  },
+  "tipos_de_ato": [
+    {
+      "id": "ATO_01",
+      "expressao_original": "AUTORIZAÇÃO ED.PROFISSIONAL CONCOMITANTE E SUBSEQUENTE",
+      "expressao_normalizada": "AUTORIZACAO ED PROFISSIONAL CONCOMITANTE E SUBSEQUENTE",
+      "aliases": []
+    },
+    {
+      "id": "ATO_02",
+      "expressao_original": "AUTORIZAÇÃO ED.PROFISSIONAL ARTICULADO CONCOMITANTE E SUBSEQUENTE",
+      "expressao_normalizada": "AUTORIZACAO ED PROFISSIONAL ARTICULADO CONCOMITANTE E SUBSEQUENTE",
+      "aliases": []
+    },
+    {
+      "id": "ATO_03",
+      "expressao_original": "AUTORIZAÇÃO ED. PROFISSIONAL ENSINO MEDIO INTEGRADO",
+      "expressao_normalizada": "AUTORIZACAO ED PROFISSIONAL ENSINO MEDIO INTEGRADO",
+      "aliases": []
+    },
+    {
+      "id": "ATO_04",
+      "expressao_original": "AUTORIZAÇÃO DA EDUCAÇÃO PROFISSIONAL TECNICA DE NIVEL MÉDIO FORA DE SEDE",
+      "expressao_normalizada": "AUTORIZACAO DA EDUCACAO PROFISSIONAL TECNICA DE NIVEL MEDIO FORA DE SEDE",
+      "aliases": []
+    },
+    {
+      "id": "ATO_05",
+      "expressao_original": "AUTORIZAÇÃO CURSO FORA DE SEDE ARTICULADO CONCOMITANTE E SUBSEQUENTE",
+      "expressao_normalizada": "AUTORIZACAO CURSO FORA DE SEDE ARTICULADO CONCOMITANTE E SUBSEQUENTE",
+      "aliases": []
+    },
+    {
+      "id": "ATO_06",
+      "expressao_original": "AUTORIZAÇÃO PARA TURMAS ESPECIAIS",
+      "expressao_normalizada": "AUTORIZACAO PARA TURMAS ESPECIAIS",
+      "aliases": []
+    },
+    {
+      "id": "ATO_07",
+      "expressao_original": "AUTORIZAÇÃO ED.PROFISSIONAL CONCOMITANTE E SUBSEQUENTE EM EAD",
+      "expressao_normalizada": "AUTORIZACAO ED PROFISSIONAL CONCOMITANTE E SUBSEQUENTE EM EAD",
+      "aliases": []
+    },
+    {
+      "id": "ATO_08",
+      "expressao_original": "AUTORIZAÇÃO ED.PROFISSIONAL ARTICULADO CONCOMITANTE E SUBSEQUENTE EM EAD",
+      "expressao_normalizada": "AUTORIZACAO ED PROFISSIONAL ARTICULADO CONCOMITANTE E SUBSEQUENTE EM EAD",
+      "aliases": []
+    },
+    {
+      "id": "ATO_09",
+      "expressao_original": "AUTORIZAÇÃO DE CURSO",
+      "expressao_normalizada": "AUTORIZACAO DE CURSO",
+      "aliases": []
+    },
+    {
+      "id": "ATO_10",
+      "expressao_original": "ESPECIALIZAÇÃO DE EDUCAÇÃO PROFISSIONAL NIVEL MÉDIO",
+      "expressao_normalizada": "ESPECIALIZACAO DE EDUCACAO PROFISSIONAL NIVEL MEDIO",
+      "aliases": []
+    },
+    {
+      "id": "ATO_11",
+      "expressao_original": "ESPECIALIZAÇÃO TÉCNICA DE NIVEL MÉDIO EAD",
+      "expressao_normalizada": "ESPECIALIZACAO TECNICA DE NIVEL MEDIO EAD",
+      "aliases": []
+    },
+    {
+      "id": "ATO_12",
+      "expressao_original": "AUTORIZAÇÃO ED.PROFISSIONAL SUBSEQUENTE",
+      "expressao_normalizada": "AUTORIZACAO ED PROFISSIONAL SUBSEQUENTE",
+      "aliases": []
+    },
+    {
+      "id": "ATO_13",
+      "expressao_original": "AUTORIZAÇÃO ED.PROFISSIONAL CONCOMITANTE",
+      "expressao_normalizada": "AUTORIZACAO ED PROFISSIONAL CONCOMITANTE",
+      "aliases": []
+    }
+  ],
+  "cursos_tecnicos": [
+    {
+      "id": "CURSO_001",
+      "nome_original": "TECNICO EM RADIOLOGIA",
+      "nome_normalizado": "TECNICO EM RADIOLOGIA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_002",
+      "nome_original": "TECNICO EM ESTETICA",
+      "nome_normalizado": "TECNICO EM ESTETICA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_003",
+      "nome_original": "TECNICO EM ENFERMAGEM",
+      "nome_normalizado": "TECNICO EM ENFERMAGEM",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_004",
+      "nome_original": "TECNICO EM AGROPECUÁRIA",
+      "nome_normalizado": "TECNICO EM AGROPECUARIA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_005",
+      "nome_original": "TECNICO EM PODOLOGIA",
+      "nome_normalizado": "TECNICO EM PODOLOGIA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_006",
+      "nome_original": "TECNICO EM SEGURANÇA DO TRABALHO",
+      "nome_normalizado": "TECNICO EM SEGURANCA DO TRABALHO",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_007",
+      "nome_original": "TECNICO EM ELETROTÉCNICA",
+      "nome_normalizado": "TECNICO EM ELETROTECNICA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_008",
+      "nome_original": "TECNICO EM PROTESE DENTARIA",
+      "nome_normalizado": "TECNICO EM PROTESE DENTARIA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_009",
+      "nome_original": "TECNICO EM ELETROMECÂNICA",
+      "nome_normalizado": "TECNICO EM ELETROMECANICA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_010",
+      "nome_original": "TECNICO EM ADMINISTRAÇÃO",
+      "nome_normalizado": "TECNICO EM ADMINISTRACAO",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_011",
+      "nome_original": "TECNICO EM SAUDE BUCAL",
+      "nome_normalizado": "TECNICO EM SAUDE BUCAL",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_012",
+      "nome_original": "TECNICO EM EDIFICAÇÕES",
+      "nome_normalizado": "TECNICO EM EDIFICACOES",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_013",
+      "nome_original": "TECNICO EM IMOBILIZAÇOES ORTOPEDICAS",
+      "nome_normalizado": "TECNICO EM IMOBILIZACOES ORTOPEDICAS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_014",
+      "nome_original": "TECNICO EM VENDAS",
+      "nome_normalizado": "TECNICO EM VENDAS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_015",
+      "nome_original": "TECNICO EM CONTABILIDADE",
+      "nome_normalizado": "TECNICO EM CONTABILIDADE",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_016",
+      "nome_original": "TECNICO EM INFORMÁTICA",
+      "nome_normalizado": "TECNICO EM INFORMATICA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_017",
+      "nome_original": "TECNICO EM AGRONEGÓCIO",
+      "nome_normalizado": "TECNICO EM AGRONEGOCIO",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_018",
+      "nome_original": "TECNICO EM DESIGN GRÁFICO",
+      "nome_normalizado": "TECNICO EM DESIGN GRAFICO",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_019",
+      "nome_original": "TECNICO EM AGRICULTURA",
+      "nome_normalizado": "TECNICO EM AGRICULTURA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_020",
+      "nome_original": "TÉCNICO EM SISTEMAS DE ENEGIA RENOVÁVEL",
+      "nome_normalizado": "TECNICO EM SISTEMAS DE ENEGIA RENOVAVEL",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_021",
+      "nome_original": "TECNICO EM BIOCOMBUSTÍVEIS",
+      "nome_normalizado": "TECNICO EM BIOCOMBUSTIVEIS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_022",
+      "nome_original": "TECNICO EM COMÉRCIO EXTERIOR",
+      "nome_normalizado": "TECNICO EM COMERCIO EXTERIOR",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_023",
+      "nome_original": "TECNICO EM LOGISTICA",
+      "nome_normalizado": "TECNICO EM LOGISTICA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_024",
+      "nome_original": "TECNICO EM FLORESTAS",
+      "nome_normalizado": "TECNICO EM FLORESTAS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_025",
+      "nome_original": "TECNICO EM SECRETARIADO",
+      "nome_normalizado": "TECNICO EM SECRETARIADO",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_026",
+      "nome_original": "TECNICO EM AUTOMAÇÃO INDUSTRIAL",
+      "nome_normalizado": "TECNICO EM AUTOMACAO INDUSTRIAL",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_027",
+      "nome_original": "TECNICO EM AGROINDÚSTRIA",
+      "nome_normalizado": "TECNICO EM AGROINDUSTRIA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_028",
+      "nome_original": "TECNICO EM TRANSAÇÕES IMOBILIÁRIAS",
+      "nome_normalizado": "TECNICO EM TRANSACOES IMOBILIARIAS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_029",
+      "nome_original": "TECNICO EM FARMACIA",
+      "nome_normalizado": "TECNICO EM FARMACIA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_030",
+      "nome_original": "TECNICO EM AQUICULTURA",
+      "nome_normalizado": "TECNICO EM AQUICULTURA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_031",
+      "nome_original": "TECNICO EM RECURSOS PESQUEIROS",
+      "nome_normalizado": "TECNICO EM RECURSOS PESQUEIROS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_032",
+      "nome_original": "TECNICO EM DESIGN DE INTERIORES",
+      "nome_normalizado": "TECNICO EM DESIGN DE INTERIORES",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_033",
+      "nome_original": "TECNICO EM HOSPEDAGEM",
+      "nome_normalizado": "TECNICO EM HOSPEDAGEM",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_034",
+      "nome_original": "TECNICO EM COZINHA",
+      "nome_normalizado": "TECNICO EM COZINHA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_035",
+      "nome_original": "TECNICO EM RESTAURANTE E BAR",
+      "nome_normalizado": "TECNICO EM RESTAURANTE E BAR",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_036",
+      "nome_original": "TECNICO EM MEIO AMBIENTE",
+      "nome_normalizado": "TECNICO EM MEIO AMBIENTE",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_037",
+      "nome_original": "TÉCNICO EM TRADUÇÃO E INTERPRETAÇÃO DE LIBRAS",
+      "nome_normalizado": "TECNICO EM TRADUCAO E INTERPRETACAO DE LIBRAS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_038",
+      "nome_original": "TÉCNICO EM SERVIÇOS JURÍDICOS",
+      "nome_normalizado": "TECNICO EM SERVICOS JURIDICOS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_039",
+      "nome_original": "TECNICO EM QUIMICA",
+      "nome_normalizado": "TECNICO EM QUIMICA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_040",
+      "nome_original": "TECNICO EM MINERAÇÃO",
+      "nome_normalizado": "TECNICO EM MINERACAO",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_041",
+      "nome_original": "TECNICO EM RECURSOS HUMANOS",
+      "nome_normalizado": "TECNICO EM RECURSOS HUMANOS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_042",
+      "nome_original": "TECNICO EM MECÂNICA",
+      "nome_normalizado": "TECNICO EM MECANICA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_043",
+      "nome_original": "TECNICO EM ANALISES CLINICAS",
+      "nome_normalizado": "TECNICO EM ANALISES CLINICAS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_044",
+      "nome_original": "TECNICO EM REDES DE COMPUTADORES",
+      "nome_normalizado": "TECNICO EM REDES DE COMPUTADORES",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_045",
+      "nome_original": "TÉCNICO EM VIGILANCIA EM SAÚDE",
+      "nome_normalizado": "TECNICO EM VIGILANCIA EM SAUDE",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_046",
+      "nome_original": "TECNICO EM PUBLICIDADE",
+      "nome_normalizado": "TECNICO EM PUBLICIDADE",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_047",
+      "nome_original": "TECNICO EM COMÉRCIO",
+      "nome_normalizado": "TECNICO EM COMERCIO",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_048",
+      "nome_original": "TECNICO EM GASTRONOMIA",
+      "nome_normalizado": "TECNICO EM GASTRONOMIA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_049",
+      "nome_original": "TECNICO EM MARKETING",
+      "nome_normalizado": "TECNICO EM MARKETING",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_050",
+      "nome_original": "TECNICO EM GERENCIA EM SAUDE",
+      "nome_normalizado": "TECNICO EM GERENCIA EM SAUDE",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_051",
+      "nome_original": "TÉCNICO EM VETERINÁRIA",
+      "nome_normalizado": "TECNICO EM VETERINARIA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_052",
+      "nome_original": "TECNICO EM CONDOMINIO",
+      "nome_normalizado": "TECNICO EM CONDOMINIO",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_053",
+      "nome_original": "TECNICO EM PROGRAMAÇÃO EM JOGOS DIGITAIS",
+      "nome_normalizado": "TECNICO EM PROGRAMACAO EM JOGOS DIGITAIS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_054",
+      "nome_original": "TECNICO EM DESENVOLVIMENTO DE SISTEMAS",
+      "nome_normalizado": "TECNICO EM DESENVOLVIMENTO DE SISTEMAS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_055",
+      "nome_original": "TECNICO EM SERVIÇOS DE CONDOMINIO",
+      "nome_normalizado": "TECNICO EM SERVICOS DE CONDOMINIO",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_056",
+      "nome_original": "TECNICO EM ORTOSES E PROTESES",
+      "nome_normalizado": "TECNICO EM ORTOSES E PROTESES",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_057",
+      "nome_original": "TECNICO EM HEMOTERAPIA",
+      "nome_normalizado": "TECNICO EM HEMOTERAPIA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_058",
+      "nome_original": "TECNICO EM MECATRÔNICA",
+      "nome_normalizado": "TECNICO EM MECATRONICA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_059",
+      "nome_original": "TÉCNICO EM AGENTE COMUNITÁRIO DE SAUDE",
+      "nome_normalizado": "TECNICO EM AGENTE COMUNITARIO DE SAUDE",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_060",
+      "nome_original": "TÉCNICO EM CUIDADOS DE IDOSOS",
+      "nome_normalizado": "TECNICO EM CUIDADOS DE IDOSOS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_061",
+      "nome_original": "TECNICO EM NUTRIÇAO E DIETETICA",
+      "nome_normalizado": "TECNICO EM NUTRICAO E DIETETICA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_062",
+      "nome_original": "TECNICO EM GUIA DE TURISMO",
+      "nome_normalizado": "TECNICO EM GUIA DE TURISMO",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_063",
+      "nome_original": "TECNICO EM ELETRÔNICA",
+      "nome_normalizado": "TECNICO EM ELETRONICA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_064",
+      "nome_original": "TÉCNICO EM PREVENÇÃO E COMBATE INCÊNDIO",
+      "nome_normalizado": "TECNICO EM PREVENCAO E COMBATE INCENDIO",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_065",
+      "nome_original": "TECNICO EM INSTRUMENTO MUSICAL",
+      "nome_normalizado": "TECNICO EM INSTRUMENTO MUSICAL",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_066",
+      "nome_original": "TECNICO EM FINANÇAS",
+      "nome_normalizado": "TECNICO EM FINANCAS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_067",
+      "nome_original": "TECNICO EM REABILITACAO DE DEPENDENTES QUIMICOS",
+      "nome_normalizado": "TECNICO EM REABILITACAO DE DEPENDENTES QUIMICOS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_068",
+      "nome_original": "TECNICO EM MANUTENÇÃO E SUPORTE EM INFORMÁTICA",
+      "nome_normalizado": "TECNICO EM MANUTENCAO E SUPORTE EM INFORMATICA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_069",
+      "nome_original": "TECNICO EM SECRETARIA ESCOLAR",
+      "nome_normalizado": "TECNICO EM SECRETARIA ESCOLAR",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_070",
+      "nome_original": "TECNICO EM ALIMENTAÇÃO ESCOLAR",
+      "nome_normalizado": "TECNICO EM ALIMENTACAO ESCOLAR",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_071",
+      "nome_original": "TECNICO EM RÁDIO E TELEVISÃO",
+      "nome_normalizado": "TECNICO EM RADIO E TELEVISAO",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_072",
+      "nome_original": "TECNICO EM LOGÍSTCA",
+      "nome_normalizado": "TECNICO EM LOGISTCA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_073",
+      "nome_original": "TECNICO EM REFRIGERAÇÃO E CLIMATIZAÇÃO",
+      "nome_normalizado": "TECNICO EM REFRIGERACAO E CLIMATIZACAO",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_074",
+      "nome_original": "TECNICO EM SERVIÇOES PÚBLICOS",
+      "nome_normalizado": "TECNICO EM SERVICOES PUBLICOS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_075",
+      "nome_original": "TÉCNICO EM NECROPSIA",
+      "nome_normalizado": "TECNICO EM NECROPSIA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_076",
+      "nome_original": "TECNICO EM MULTIMEIOS DIDÁTICOS",
+      "nome_normalizado": "TECNICO EM MULTIMEIOS DIDATICOS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_077",
+      "nome_original": "TECNICO EM INFRAESTRUTURA ESCOLAR",
+      "nome_normalizado": "TECNICO EM INFRAESTRUTURA ESCOLAR",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_078",
+      "nome_original": "TECNICO EM INFORMÁTICA PARA INTERNET",
+      "nome_normalizado": "TECNICO EM INFORMATICA PARA INTERNET",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_079",
+      "nome_original": "TECNICO EM AGROECOLOGIA",
+      "nome_normalizado": "TECNICO EM AGROECOLOGIA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_080",
+      "nome_original": "TÉCNICO EM DESIGN DE MODA",
+      "nome_normalizado": "TECNICO EM DESIGN DE MODA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_081",
+      "nome_original": "TÉCNICO EM SERVIÇOS DE RESTAURANTE E BAR",
+      "nome_normalizado": "TECNICO EM SERVICOS DE RESTAURANTE E BAR",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_082",
+      "nome_original": "TÉCNICO EM MANUTENÇÃO DE MÁQUINAS PESADAS",
+      "nome_normalizado": "TECNICO EM MANUTENCAO DE MAQUINAS PESADAS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_083",
+      "nome_original": "TECNICO EM AGRIMENSURA",
+      "nome_normalizado": "TECNICO EM AGRIMENSURA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_084",
+      "nome_original": "TECNICO EM GRÃOS",
+      "nome_normalizado": "TECNICO EM GRAOS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_085",
+      "nome_original": "TECNICO EM EVENTOS",
+      "nome_normalizado": "TECNICO EM EVENTOS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_086",
+      "nome_original": "TECNICO EM AGENCIAMENTO DE VIAGENS",
+      "nome_normalizado": "TECNICO EM AGENCIAMENTO DE VIAGENS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_087",
+      "nome_original": "TECNICO EM ANÁLISES QUIMICAS",
+      "nome_normalizado": "TECNICO EM ANALISES QUIMICAS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_088",
+      "nome_original": "TECNICO EM MÓVEIS",
+      "nome_normalizado": "TECNICO EM MOVEIS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_089",
+      "nome_original": "TECNICO EM ZOOTECNIA",
+      "nome_normalizado": "TECNICO EM ZOOTECNIA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_090",
+      "nome_original": "TECNICO EM PESCA",
+      "nome_normalizado": "TECNICO EM PESCA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_091",
+      "nome_original": "TECNICO EM QUALIDADE",
+      "nome_normalizado": "TECNICO EM QUALIDADE",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_092",
+      "nome_original": "TECNICO EM PAISAGISMO",
+      "nome_normalizado": "TECNICO EM PAISAGISMO",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_093",
+      "nome_original": "TECNICO EM AÇUCAR E ÁLCOOL",
+      "nome_normalizado": "TECNICO EM ACUCAR E ALCOOL",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_094",
+      "nome_original": "TECNICO EM CITOPATOLOGIA",
+      "nome_normalizado": "TECNICO EM CITOPATOLOGIA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_095",
+      "nome_original": "TECNICO EM DESENHO DE CONTRUÇÃO CIVIL",
+      "nome_normalizado": "TECNICO EM DESENHO DE CONTRUCAO CIVIL",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_096",
+      "nome_original": "TECNICO EM ANALISE QUIMICA",
+      "nome_normalizado": "TECNICO EM ANALISE QUIMICA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_097",
+      "nome_original": "TECNICO EM CONFEITARIA",
+      "nome_normalizado": "TECNICO EM CONFEITARIA",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_098",
+      "nome_original": "TECNICO EM ALIMENTOS",
+      "nome_normalizado": "TECNICO EM ALIMENTOS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_099",
+      "nome_original": "TÉCNICO EM MANUTENÇÃO DE MÁQUINAS INDUSTRIAIS",
+      "nome_normalizado": "TECNICO EM MANUTENCAO DE MAQUINAS INDUSTRIAIS",
+      "aliases": []
+    },
+    {
+      "id": "CURSO_100",
+      "nome_original": "TÉCNICO EM TÊXTIL",
+      "nome_normalizado": "TECNICO EM TEXTIL",
+      "aliases": []
+    }
+  ]
+}
