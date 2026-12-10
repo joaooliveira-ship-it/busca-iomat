@@ -20,6 +20,7 @@ import re
 import unicodedata
 from datetime import date, datetime
 from typing import Any
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import requests
@@ -594,19 +595,276 @@ def run_search(day: date, term: str, page_number: int, diary_id: str) -> dict[st
 
 
 
+
+def extract_pdf_pages(pdf_bytes: bytes) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Extrai todas as páginas; tenta OCR em páginas sem texto ou com texto mínimo."""
+    try:
+        doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+    except Exception as exc:
+        raise BuscaIOMATError(f"Não foi possível abrir o PDF para leitura integral: {exc}") from exc
+
+    pages: list[dict[str, Any]] = []
+    ocr_attempted: list[int] = []
+    ocr_succeeded: list[int] = []
+    ocr_errors: list[dict[str, Any]] = []
+    no_text: list[int] = []
+    short_text_after_ocr: list[int] = []
+
+    try:
+        for index in range(int(doc.page_count)):
+            page = doc.load_page(index)
+            physical = index + 1
+            text = page.get_text("text") or ""
+            ocr_applied = False
+
+            # Texto vazio ou muito curto pode indicar página escaneada.
+            if len(text.strip()) < 20:
+                ocr_attempted.append(physical)
+                try:
+                    textpage = page.get_textpage_ocr(language="por+eng", dpi=300, full=True)
+                    ocr_text = page.get_text("text", textpage=textpage) or ""
+                    if len(ocr_text.strip()) > len(text.strip()):
+                        text = ocr_text
+                        ocr_applied = True
+                        ocr_succeeded.append(physical)
+                except Exception as exc:
+                    ocr_errors.append({"pagina_fisica_pdf": physical, "erro": str(exc)[:500]})
+
+            if not text.strip():
+                no_text.append(physical)
+            elif len(text.strip()) < 20:
+                short_text_after_ocr.append(physical)
+
+            pages.append({
+                "pagina_fisica_pdf": physical,
+                "pagina_impressa": printed_page_number(text),
+                "texto": text,
+                "ocr_aplicado": ocr_applied,
+            })
+    finally:
+        doc.close()
+
+    return pages, {
+        "total_paginas_pdf": len(pages),
+        "paginas_ocr_tentado": ocr_attempted,
+        "paginas_ocr_com_texto": ocr_succeeded,
+        "paginas_sem_texto_apos_ocr": no_text,
+        "paginas_com_texto_muito_curto_apos_ocr": short_text_after_ocr,
+        "erros_ocr": ocr_errors,
+    }
+
+
+def run_etec_act_scan(
+    day: date,
+    diary_id: str,
+    rules_path: str | Path | None = None,
+    schools_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Varre PDFs principais da data e detecta candidatos aos atos das 17 ETECs."""
+    try:
+        from detector_atos import DetectorConfigError, detect_acts, load_config
+    except ImportError as exc:
+        raise BuscaIOMATError(
+            "Módulo detector_atos.py ausente ou inválido. Envie-o para a raiz do repositório."
+        ) from exc
+
+    base_dir = Path(__file__).resolve().parent
+    rules_file = Path(rules_path) if rules_path else base_dir / "regras_atos.json"
+    schools_file = Path(schools_path) if schools_path else base_dir / "etecs_mt.json"
+    try:
+        rules, schools = load_config(rules_file, schools_file)
+    except (DetectorConfigError, OSError, ValueError) as exc:
+        raise BuscaIOMATError(f"Configuração do detector inválida: {exc}") from exc
+
+    diary = obter_diario(diary_id)
+    editions = get_editions(diary_id, day)
+    if not editions:
+        return {
+            "status": "NENHUMA_EDICAO_CONFIRMADA_NA_DATA",
+            "data": day.isoformat(),
+            "diario": diary,
+            "edicoes_identificadas": 0,
+            "edicoes_consultadas": 0,
+            "pdfs_baixados": 0,
+            "resultados": [],
+            "erros": [],
+            "sem_planilha": True,
+            "sem_webhook": True,
+        }
+
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for edition in editions:
+        edition_id = str(edition.get("id") or edition.get("edicao_id") or edition.get("id_edicao") or "")
+        if not edition_id:
+            raise BuscaIOMATError("A IOMAT retornou uma edição sem identificador; varredura interrompida.")
+        number = edition.get("numero") or edition.get("edicao") or edition.get("numero_edicao")
+        key = f"numero:{normalizar(number)}" if number is not None and str(number).strip() else f"id:{edition_id}"
+        groups.setdefault(key, []).append(edition)
+
+    results: list[dict[str, Any]] = []
+    errors: list[str] = []
+    ignored_pdfs: list[dict[str, Any]] = []
+    downloaded = 0
+
+    for group_key, group in groups.items():
+        candidates: list[dict[str, Any]] = []
+        group_errors: list[str] = []
+
+        # Todos os arquivos do mesmo número de edição precisam ser baixados
+        # e comparados. Se algum falhar, não escolhemos um PDF por suposição.
+        for edition in group:
+            edition_id = str(edition.get("id") or edition.get("edicao_id") or edition.get("id_edicao"))
+            try:
+                pdf_bytes = download_pdf(diary_id, edition_id)
+                page_count = pdf_page_count(pdf_bytes)
+                number = edition.get("numero") or edition.get("edicao") or edition.get("numero_edicao")
+                candidates.append({
+                    "edition_id": edition_id,
+                    "numero_edicao": number,
+                    "pdf": pdf_bytes,
+                    "pdf_bytes": len(pdf_bytes),
+                    "total_paginas_pdf": page_count,
+                    "data_edicao": edition.get("data") or edition.get("data_publicacao") or day.isoformat(),
+                })
+                downloaded += 1
+            except BuscaIOMATError as exc:
+                group_errors.append(f"PDF {edition_id}: {exc}")
+
+        if group_errors:
+            errors.extend(group_errors)
+            errors.append(
+                f"Grupo {group_key}: seleção bloqueada porque nem todos os PDFs puderam ser comparados."
+            )
+            continue
+
+        if not candidates:
+            errors.append(f"Grupo {group_key}: nenhum PDF válido foi baixado.")
+            continue
+
+        try:
+            principal = select_main_pdf(candidates)
+        except BuscaIOMATError as exc:
+            errors.append(f"Grupo {group_key}: {exc}")
+            continue
+
+        smaller = []
+        for candidate in candidates:
+            if candidate["edition_id"] != principal["edition_id"]:
+                item = {
+                    "edicao_id": candidate["edition_id"],
+                    "numero_edicao": candidate["numero_edicao"],
+                    "total_paginas_pdf": candidate["total_paginas_pdf"],
+                    "motivo": "PDF menor que o principal dentro do mesmo número de edição.",
+                }
+                smaller.append(item)
+                ignored_pdfs.append(item)
+
+        LOG.info(
+            "PDF PRINCIPAL | edição=%s | ID=%s | páginas=%s",
+            principal["numero_edicao"], principal["edition_id"], principal["total_paginas_pdf"]
+        )
+
+        try:
+            page_items, extraction = extract_pdf_pages(principal["pdf"])
+            detection = detect_acts(page_items, rules, schools)
+        except Exception as exc:
+            errors.append(f"Edição {principal['edition_id']}: falha na extração/detecção: {exc}")
+            continue
+
+        results.append({
+            "edicao_id": principal["edition_id"],
+            "numero_edicao": principal["numero_edicao"],
+            "data_edicao": principal["data_edicao"],
+            "pdf_bytes": principal["pdf_bytes"],
+            "pdfs_comparados": [
+                {"edicao_id": item["edition_id"], "total_paginas_pdf": item["total_paginas_pdf"]}
+                for item in candidates
+            ],
+            "pdfs_menores_ignorados": smaller,
+            "extracao": extraction,
+            "deteccao": detection,
+        })
+
+    total_candidates = sum(
+        len(item["deteccao"].get("candidatos", [])) for item in results
+    )
+    pages_without_text = sorted({
+        page
+        for item in results
+        for page in item["extracao"].get("paginas_sem_texto_apos_ocr", [])
+    })
+    ocr_issues = [
+        {
+            "edicao_id": item["edicao_id"],
+            "paginas_sem_texto": item["extracao"].get("paginas_sem_texto_apos_ocr", []),
+            "paginas_com_texto_muito_curto": item["extracao"].get("paginas_com_texto_muito_curto_apos_ocr", []),
+            "erros_ocr": item["extracao"].get("erros_ocr", []),
+        }
+        for item in results
+        if (
+            item["extracao"].get("paginas_sem_texto_apos_ocr")
+            or item["extracao"].get("paginas_com_texto_muito_curto_apos_ocr")
+            or item["extracao"].get("erros_ocr")
+        )
+    ]
+
+    if errors:
+        overall_status = "COLETA_INCOMPLETA_VER_ERROS"
+    elif ocr_issues:
+        overall_status = "COBERTURA_INCOMPLETA_PAGINAS_EXIGEM_REVISAO_OCR"
+    elif total_candidates:
+        overall_status = "CANDIDATOS_IDENTIFICADOS_REQUEREM_REVISAO"
+    else:
+        overall_status = "NENHUM_CANDIDATO_TEXTUAL_IDENTIFICADO_NAS_PAGINAS_LIDAS"
+
+    return {
+        "status": overall_status,
+        "data": day.isoformat(),
+        "diario": diary,
+        "escopo": {
+            "tipos_de_ato_configurados": len(rules["tipos_de_ato"]),
+            "cursos_tecnicos_configurados": len(rules["cursos_tecnicos"]),
+            "etecs_configuradas": len(schools["etecs"]),
+        },
+        "edicoes_identificadas": len(editions),
+        "grupos_de_edicao": len(groups),
+        "edicoes_consultadas": len(results),
+        "pdfs_baixados": downloaded,
+        "pdfs_menores_ignorados": ignored_pdfs,
+        "paginas_sem_texto_apos_ocr": pages_without_text,
+        "pendencias_de_ocr": ocr_issues,
+        "total_candidatos": total_candidates,
+        "erros": errors,
+        "resultados": results,
+        "sem_planilha": True,
+        "sem_webhook": True,
+        "observacao": (
+            "O detector identifica candidatos textuais e evidências; não declara validade jurídica. "
+            "Ausência de candidatos não equivale a prova de ausência de atos quando houver falha de OCR, "
+            "texto extraído incompleto ou limitações do próprio padrão documental."
+        ),
+    }
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Pesquisa um nome ou expressão no PDF oficial do Diário Oficial de MT.")
+    parser = argparse.ArgumentParser(description="Pesquisa textual ou varredura de atos técnicos no Diário Oficial de MT.")
+    parser.add_argument("--modo", choices=("termo", "atos"), default="termo", help="termo=pesquisa individual; atos=varredura dos 13 tipos, 100 cursos e 17 ETECs.")
     parser.add_argument("--data", default=datetime.now(TZ_MT).date().isoformat(), help="Data: AAAA-MM-DD ou DD/MM/AAAA.")
     parser.add_argument("--termo", default="ANDRESSA CERVIERI BONAPARTE", help="Nome ou expressão a localizar.")
     parser.add_argument("--pagina", type=int, default=297, help="Página impressa esperada no Diário Oficial.")
     parser.add_argument("--diario-id", default=DEFAULT_DIARY_ID, help="ID do Diário Oficial; padrão: 1, validado contra a lista da API.")
+    parser.add_argument("--regras", default=None, help="Caminho de regras_atos.json; padrão: arquivo na raiz.")
+    parser.add_argument("--etecs", default=None, help="Caminho de etecs_mt.json; padrão: arquivo na raiz.")
     parser.add_argument("--output", default="reports/resultado.json", help="Caminho do relatório JSON.")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     day = parse_date(args.data)
-    LOG.info("BUSCA IOMAT | data=%s | termo=%s | página impressa esperada=%s", day.isoformat(), args.termo, args.pagina)
-    report = run_search(day, args.termo, args.pagina, args.diario_id)
+    if args.modo == "atos":
+        LOG.info("RADAR DE ATOS ETECs | data=%s | diário=%s", day.isoformat(), args.diario_id)
+        report = run_etec_act_scan(day, args.diario_id, args.regras, args.etecs)
+    else:
+        LOG.info("BUSCA IOMAT | data=%s | termo=%s | página impressa esperada=%s", day.isoformat(), args.termo, args.pagina)
+        report = run_search(day, args.termo, args.pagina, args.diario_id)
 
     os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
     with open(args.output, "w", encoding="utf-8") as file:
