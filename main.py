@@ -412,14 +412,16 @@ def search_pdf(pdf_bytes: bytes, term: str, expected_printed_page: int) -> dict[
     }
 
 
+
 def run_search(day: date, term: str, page_number: int, diary_id: str) -> dict[str, Any]:
     if not term.strip():
         raise BuscaIOMATError("O termo de pesquisa não pode ficar vazio.")
     if page_number < 1:
-        raise BuscaIOMATError("A página esperada deve ser um número positivo.")
+        raise BuscaIOMATError("A página esperada deve ser positiva.")
 
     diary = obter_diario(diary_id)
     editions = get_editions(diary_id, day)
+
     if not editions:
         return {
             "status": "NENHUMA_EDICAO_CONFIRMADA_NA_DATA",
@@ -429,29 +431,140 @@ def run_search(day: date, term: str, page_number: int, diary_id: str) -> dict[st
             "pagina_esperada": page_number,
             "edicoes_consultadas": 0,
             "resultados": [],
-            "observacao": "A consulta não encontrou edição declarada para esta data. Verifique feriados, suplementos e publicação posterior.",
+            "sem_planilha": True,
+            "sem_webhook": True,
         }
 
-    results: list[dict[str, Any]] = []
-    errors: list[str] = []
+    # Agrupa os arquivos pelo mesmo número de edição.
+    # Edições com números diferentes continuam sendo pesquisadas separadamente.
+    grupos = {}
+
     for edition in editions:
         edition_id = str(edition["id"])
-        edition_number = edition.get("numero") or edition.get("edicao") or edition.get("numero_edicao")
-        try:
-            pdf = download_pdf(diary_id, edition_id)
-            audit = search_pdf(pdf, term, page_number)
-            results.append({
-                "edicao_id": edition_id,
-                "numero_edicao": edition_number,
-                "data_edicao": edition.get("data") or edition.get("data_publicacao") or day.isoformat(),
-                "pdf_bytes": len(pdf),
-                **audit,
-            })
-        except BuscaIOMATError as exc:
-            errors.append(f"Edição {edition_number or edition_id}: {exc}")
 
-    any_expected = any(r["status"] == "ENCONTRADO_NA_PAGINA_ESPERADA" for r in results)
-    any_found = any(r["ocorrencias"] for r in results)
+        numero = (
+            edition.get("numero")
+            or edition.get("edicao")
+            or edition.get("numero_edicao")
+        )
+
+        chave = (
+            f"numero:{normalizar(numero)}"
+            if numero is not None and str(numero).strip()
+            else f"id:{edition_id}"
+        )
+
+        grupos.setdefault(chave, []).append(edition)
+
+    results = []
+    errors = []
+    pdfs_menores_ignorados = []
+    pdfs_identificados = len(editions)
+    pdfs_baixados = 0
+
+    for chave, grupo in grupos.items():
+        candidates = []
+        erros_grupo = []
+
+        # Baixa e verifica todos os PDFs do mesmo número de edição.
+        for edition in grupo:
+            edition_id = str(edition["id"])
+
+            try:
+                pdf = download_pdf(diary_id, edition_id)
+                paginas = pdf_page_count(pdf)
+
+                candidates.append({
+                    "edition": edition,
+                    "edition_id": edition_id,
+                    "numero_edicao": (
+                        edition.get("numero")
+                        or edition.get("edicao")
+                        or edition.get("numero_edicao")
+                    ),
+                    "pdf": pdf,
+                    "pdf_bytes": len(pdf),
+                    "total_paginas_pdf": paginas,
+                    "data_edicao": (
+                        edition.get("data")
+                        or edition.get("data_publicacao")
+                        or day.isoformat()
+                    ),
+                })
+
+                pdfs_baixados += 1
+
+            except BuscaIOMATError as exc:
+                erros_grupo.append(
+                    f"PDF {edition_id}: {exc}"
+                )
+
+        # Não escolhe um PDF se outro arquivo do mesmo grupo
+        # não pôde ser baixado e comparado.
+        if erros_grupo:
+            errors.extend(erros_grupo)
+            errors.append(
+                f"Grupo {chave}: seleção bloqueada; "
+                "não foi possível verificar todos os PDFs."
+            )
+            continue
+
+        if not candidates:
+            errors.append(
+                f"Grupo {chave}: nenhum PDF válido."
+            )
+            continue
+
+        # Seleciona exclusivamente o PDF com maior número de páginas.
+        try:
+            principal = select_main_pdf(candidates)
+        except BuscaIOMATError as exc:
+            errors.append(f"Grupo {chave}: {exc}")
+            continue
+
+        # Registra os arquivos menores que não serão pesquisados.
+        for candidate in candidates:
+            if candidate["edition_id"] != principal["edition_id"]:
+                pdfs_menores_ignorados.append({
+                    "edicao_id": candidate["edition_id"],
+                    "numero_edicao": candidate["numero_edicao"],
+                    "total_paginas_pdf": candidate["total_paginas_pdf"],
+                    "motivo": "PDF menor que o principal da mesma edição.",
+                })
+
+        LOG.info(
+            "PDF PRINCIPAL | edição=%s | ID=%s | páginas=%s",
+            principal["numero_edicao"],
+            principal["edition_id"],
+            principal["total_paginas_pdf"],
+        )
+
+        # Pesquisa somente no PDF principal selecionado.
+        audit = search_pdf(
+            principal["pdf"],
+            term,
+            page_number,
+        )
+
+        results.append({
+            "edicao_id": principal["edition_id"],
+            "numero_edicao": principal["numero_edicao"],
+            "data_edicao": principal["data_edicao"],
+            "pdf_bytes": principal["pdf_bytes"],
+            "arquivos_pdf_do_mesmo_numero": len(candidates),
+            **audit,
+        })
+
+    any_expected = any(
+        r["status"] == "ENCONTRADO_NA_PAGINA_ESPERADA"
+        for r in results
+    )
+
+    any_found = any(
+        r["ocorrencias"]
+        for r in results
+    )
+
     if errors:
         overall = "COLETA_INCOMPLETA_VER_ERROS"
     elif any_expected:
@@ -469,12 +582,16 @@ def run_search(day: date, term: str, page_number: int, diary_id: str) -> dict[st
         "diario": diary,
         "termo": term,
         "pagina_esperada": page_number,
+        "edicoes_identificadas": pdfs_identificados,
         "edicoes_consultadas": len(results),
+        "pdfs_baixados": pdfs_baixados,
+        "pdfs_menores_ignorados": pdfs_menores_ignorados,
         "erros": errors,
         "resultados": results,
         "sem_planilha": True,
         "sem_webhook": True,
     }
+
 
 
 def main() -> int:
