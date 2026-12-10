@@ -137,6 +137,34 @@ class DetectionTests(unittest.TestCase):
         )
         self.assertTrue(report["candidatos"][0]["etecs_evidencias"][0]["codigo_institucional_explicito"])
 
+    def test_search_alias_is_not_treated_as_verified_official_name(self):
+        pages = [{
+            "pagina_fisica_pdf": 1,
+            "texto": (
+                "AUTORIZAÇÃO DE CURSO. TÉCNICO EM ENFERMAGEM. "
+                "ETEC DE CUIABÁ. Fica autorizada a oferta."
+            ),
+        }]
+        report = detect_acts(pages, self.rules, self.schools)
+        self.assertEqual(report["candidatos"][0]["status"], "CANDIDATO_COM_ALIAS_ETEC_NAO_VALIDADO")
+        self.assertEqual(
+            report["candidatos"][0]["etecs_evidencias"][0]["nivel_evidencia"],
+            "ALIAS_DE_BUSCA_NAO_VALIDADO",
+        )
+
+    def test_course_after_act_closure_is_not_attached_to_previous_act(self):
+        pages = [{
+            "pagina_fisica_pdf": 1,
+            "texto": (
+                "AUTORIZAÇÃO DE CURSO. Publicada, registrada, cumpra-se. "
+                "Em outro assunto, palestra sobre TÉCNICO EM ENFERMAGEM na ETEC DE CUIABÁ."
+            ),
+        }]
+        report = detect_acts(pages, self.rules, self.schools)
+        self.assertEqual(report["resumo"]["candidatos_a_ato"], 1)
+        self.assertEqual(report["candidatos"][0]["status"], "TIPO_DE_ATO_ENCONTRADO_CURSO_NAO_IDENTIFICADO")
+        self.assertEqual(report["resumo"]["mencoes_de_curso_sem_tipo_de_ato"], 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
