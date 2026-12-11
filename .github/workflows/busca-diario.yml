@@ -33,7 +33,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: busca-iomat-manual
@@ -77,7 +77,7 @@ jobs:
       - name: Validar codigo e configuracoes
         run: |
           set -euo pipefail
-          python -m compileall -q main.py detector_atos.py tests
+          python -m compileall -q main.py detector_atos.py gerar_planilha.py tests
           python - <<'PY'
           from detector_atos import load_config
           rules, schools = load_config('regras_atos.json', 'etecs_mt.json')
@@ -112,11 +112,35 @@ jobs:
 
           python main.py "${args[@]}"
 
-      - name: Disponibilizar relatorio da pesquisa
+      - name: Gerar planilha Excel com todos os candidatos encontrados
+        if: success() && inputs.modo == 'atos'
+        run: |
+          set -euo pipefail
+          DATA_RELATORIO="$(python -c "import json; print(json.load(open('reports/resultado.json', encoding='utf-8')).get('data', 'sem-data'))")"
+          python gerar_planilha.py --input reports/resultado.json --output "reports/planilha_atos_${DATA_RELATORIO}.xlsx"
+
+      - name: Salvar planilha no proprio repositorio GitHub
+        if: success() && inputs.modo == 'atos'
+        run: |
+          set -euo pipefail
+          DATA_RELATORIO="$(python -c "import json; print(json.load(open('reports/resultado.json', encoding='utf-8')).get('data', 'sem-data'))")"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "reports/planilha_atos_${DATA_RELATORIO}.xlsx"
+          if git diff --cached --quiet; then
+            echo "A planilha não teve alterações; nenhum commit necessário."
+          else
+            git commit -m "Atualiza planilha Busca IOMAT ${DATA_RELATORIO}"
+            git push
+          fi
+
+      - name: Disponibilizar relatorio e planilha da pesquisa
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: busca-iomat-${{ github.run_id }}
-          path: reports/resultado.json
+          path: |
+            reports/resultado.json
+            reports/planilha_atos_*.xlsx
           if-no-files-found: warn
           retention-days: 30
