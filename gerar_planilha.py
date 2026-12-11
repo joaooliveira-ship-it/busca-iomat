@@ -48,7 +48,8 @@ def build_rows(report: dict[str, Any]) -> list[list[Any]]:
         "Número do ato CEE", "Status identificado", "Decisão identificada",
         "Código ETEC", "Município de referência da ETEC",
         "Cursos encontrados", "Páginas", "Evidência institucional",
-        "Trecho do ato / evidência", "Classificação do escopo",
+        "Trecho do ato / evidência",
+        "TEXTO INTEGRAL DO ATO",
     ]
     rows: list[list[Any]] = []
     for edition in report.get("resultados", []):
@@ -71,7 +72,7 @@ def build_rows(report: dict[str, Any]) -> list[list[Any]]:
                 _pages(candidate),
                 _join(etec_evidence, "nivel_evidencia"),
                 (candidate.get("tipo_de_ato") or {}).get("trecho_evidencia", ""),
-                ("VINCULADO ÀS 17 ETECs" if etec_evidence else "FORA DO ESCOPO DAS 17 ETECs"),
+                candidate.get("texto_integral_ato", ""),
             ])
     return [headers, *rows]
 
@@ -93,7 +94,7 @@ def create_workbook(report: dict[str, Any], output: Path) -> int:
     ws.auto_filter.ref = ws.dimensions
     ws.row_dimensions[1].height = 32
 
-    widths = [15, 20, 12, 14, 18, 42, 24, 14, 28, 42, 28, 35, 100, 34]
+    widths = [15, 20, 12, 14, 18, 42, 24, 14, 28, 42, 28, 35, 100, 100]
     for index, width in enumerate(widths, 1):
         ws.column_dimensions[get_column_letter(index)].width = width
     for row in ws.iter_rows(min_row=2):
@@ -108,12 +109,6 @@ def create_workbook(report: dict[str, Any], output: Path) -> int:
         ws.add_table(table)
 
     audit = wb.create_sheet("Resumo")
-    etec_count = sum(
-        1 for edition in report.get("resultados", [])
-        for candidate in (edition.get("deteccao", {}) or {}).get("candidatos", [])
-        if candidate.get("etecs_evidencias")
-    )
-    outside_count = max(0, len(rows) - 1 - etec_count)
     summary = [
         ["Campo", "Valor"],
         ["Data", report.get("data", "")],
@@ -122,8 +117,6 @@ def create_workbook(report: dict[str, Any], output: Path) -> int:
         ["Edições consultadas", report.get("edicoes_consultadas", "")],
         ["PDFs baixados", report.get("pdfs_baixados", "")],
         ["Total de candidatos", report.get("total_candidatos", len(rows) - 1)],
-        ["Candidatos vinculados às 17 ETECs", etec_count],
-        ["Candidatos fora do escopo institucional", outside_count],
         ["Erros", _join(report.get("erros", []))],
         ["Sem planilha no relatório original", report.get("sem_planilha", "")],
         ["Observação", report.get("observacao", "")],
