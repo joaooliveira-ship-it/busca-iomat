@@ -401,27 +401,26 @@ def detect_acts(
             segment_end_reason = "LIMITE_CONSERVADOR_DE_CARACTERES"
 
         segment_normalized = normalized_full[act.start:segment_end]
-
+        
         # Retém apenas atos que contenham menção a curso técnico dentro do segmento.
         segment_courses = [m for m in course_matches if act.start <= m.start < segment_end]
-        if not segment_courses:
-            continue
-
         touched_pages = _page_map_for_range(page_spans, act.start, segment_end)
         school_evidence = _find_school_evidence(segment_normalized, schools)
 
         for course in segment_courses:
             used_course_match_keys.add((course.item_id, course.start, course.end))
 
-        if school_evidence:
+        if segment_courses and school_evidence:
             if any(e["nivel_evidencia"] in {"NOME_OFICIAL_OU_ALIAS_VERIFICADO", "CODIGO_INSTITUCIONAL_EXPLICITO"} for e in school_evidence):
                 status = "CANDIDATO_FORTE_REQUER_REVISAO_HUMANA"
             elif any(e["nivel_evidencia"] == "ALIAS_DE_BUSCA_NAO_VALIDADO" for e in school_evidence):
                 status = "CANDIDATO_COM_ALIAS_ETEC_NAO_VALIDADO"
             else:
                 status = "CANDIDATO_COM_MUNICIPIO_REQUER_REVISAO"
-        else:
+        elif segment_courses:
             status = "ATO_E_CURSO_ENCONTRADOS_ETEC_NAO_COMPROVADA"
+        else:
+            status = "TIPO_DE_ATO_ENCONTRADO_CURSO_NAO_IDENTIFICADO"
 
         segment_action = None
         if act.item_id.startswith("CEE_ATO_"):
