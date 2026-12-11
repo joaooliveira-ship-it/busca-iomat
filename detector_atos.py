@@ -313,12 +313,52 @@ def detect_acts(
             span["norm_start"] = 0
             span["norm_end"] = 0
 
-    act_matches = _suppress_contained_matches(_phrase_matches(
+    # Cabeçalhos oficiais do CEE/MT (ex.: ATO 837/2026-CEE/MT) são
+    # delimitadores primários. A versão anterior só iniciava segmentos ao
+    # encontrar frases longas do catálogo, deixando passar atos reais.
+    header_matches: list[Match] = []
+    header_pattern = re.compile(
+        r"\bATO\s+0*(\d{1,4})\s+(20\d{2})\s+CEE\s+MT\b"
+    )
+    for hit in header_pattern.finditer(normalized_full):
+        header_matches.append(Match(
+            item_id=f"CEE_ATO_{hit.group(1)}_{hit.group(2)}",
+            original=hit.group(0), normalized=hit.group(0),
+            start=hit.start(), end=hit.end(),
+            excerpt=_excerpt(full_text, normalized_starts, normalized_ends, hit.start(), hit.end()),
+        ))
+    configured_act_matches = _suppress_contained_matches(_phrase_matches(
         full_text, rules["tipos_de_ato"], "expressao_original", "expressao_normalizada", "id"
     ))
+    act_matches = header_matches if header_matches else configured_act_matches
+
     course_matches = _suppress_contained_matches(_phrase_matches(
         full_text, rules["cursos_tecnicos"], "nome_original", "nome_normalizado", "id"
     ))
+    # A nomenclatura oficial costuma ser "Curso de Educação Profissional
+    # Técnica de Nível Médio em Administração", não "Técnico em Administração".
+    contextual_course_matches: list[Match] = []
+    for course in rules["cursos_tecnicos"]:
+        base = course["nome_normalizado"]
+        if base.startswith("TECNICO EM "):
+            course_name = base[len("TECNICO EM "):]
+        elif base.startswith("TECNICO "):
+            course_name = base[len("TECNICO "):]
+        else:
+            continue
+        patterns = (
+            r"\bCURSO DE EDUCACAO PROFISSIONAL TECNICA DE NIVEL MEDIO EM\s+" + re.escape(course_name) + r"\b",
+            r"\bCURSO TECNICO DE NIVEL MEDIO EM\s+" + re.escape(course_name) + r"\b",
+            r"\bCURSO TECNICO EM\s+" + re.escape(course_name) + r"\b",
+        )
+        for pattern in patterns:
+            for hit in re.finditer(pattern, normalized_full):
+                contextual_course_matches.append(Match(
+                    item_id=str(course["id"]), original=course["nome_original"],
+                    normalized=hit.group(0), start=hit.start(), end=hit.end(),
+                    excerpt=_excerpt(full_text, normalized_starts, normalized_ends, hit.start(), hit.end()),
+                ))
+    course_matches = _suppress_contained_matches(course_matches + contextual_course_matches)
 
     act_matches.sort(key=lambda item: (item.start, item.end))
     candidates: list[dict[str, Any]] = []
@@ -374,8 +414,24 @@ def detect_acts(
         else:
             status = "TIPO_DE_ATO_ENCONTRADO_CURSO_NAO_IDENTIFICADO"
 
+        segment_action = None
+        if act.item_id.startswith("CEE_ATO_"):
+            action_match = re.search(
+                r"\b(AUTORIZACAO|RECONHECIMENTO|RENOVACAO|CREDENCIAMENTO|"
+                r"RE CREDENCIAMENTO|REVALIDACAO|INDEFERIMENTO|CANCELAMENTO|"
+                r"ALTERACAO|RETIFICACAO|SUSPENSAO|DESCREDENCIAMENTO)\b",
+                segment_normalized,
+            )
+            segment_action = action_match.group(1) if action_match else None
+            if not segment_action:
+                status = "CABECALHO_CEE_SEM_DECISAO_REGULATORIA_IDENTIFICADA"
         candidates.append({
             "status": status,
+            "numero_ato_cee": (
+                f"{act.item_id.split('_')[2]}/{act.item_id.split('_')[3]}"
+                if act.item_id.startswith("CEE_ATO_") else None
+            ),
+            "decisao_regulatoria": segment_action,
             "tipo_de_ato": {
                 "id": act.item_id,
                 "expressao_original": act.original,
