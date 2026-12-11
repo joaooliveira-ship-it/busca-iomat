@@ -425,8 +425,20 @@ def detect_acts(
             segment_action = action_match.group(1) if action_match else None
             if not segment_action:
                 status = "CABECALHO_CEE_SEM_DECISAO_REGULATORIA_IDENTIFICADA"
+        # Guarda o texto integral do ato, desde o cabeçalho até o marcador
+        # de encerramento ou o próximo cabeçalho. A planilha deve conter o ato
+        # completo, não apenas o pequeno trecho de evidência do cabeçalho.
+        raw_segment_start = normalized_starts[act.start] if act.start < len(normalized_starts) else 0
+        raw_segment_end = (
+            normalized_ends[segment_end - 1]
+            if segment_end > 0 and segment_end - 1 < len(normalized_ends)
+            else raw_segment_start
+        )
+        full_act_text = full_text[raw_segment_start:raw_segment_end].strip()
+
         candidates.append({
             "status": status,
+            "texto_integral_ato": full_act_text,
             "numero_ato_cee": (
                 f"{act.item_id.split('_')[2]}/{act.item_id.split('_')[3]}"
                 if act.item_id.startswith("CEE_ATO_") else None
