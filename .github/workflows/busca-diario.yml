@@ -1,6 +1,9 @@
 name: Busca IOMAT - Atos das 17 ETECs
 
 on:
+  schedule:
+    # 10:00 UTC = 06:00 no horário de Cuiabá/MT (UTC-4), todos os dias
+    - cron: '0 10 * * *'
   workflow_dispatch:
     inputs:
       data:
@@ -18,7 +21,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: busca-iomat-manual
+  group: busca-iomat-execucao
   cancel-in-progress: false
 
 jobs:
@@ -28,8 +31,8 @@ jobs:
     env:
       PYTHONUNBUFFERED: '1'
       TZ: America/Cuiaba
-      SEARCH_DATE: ${{ inputs.data }}
-      DIARIO_ID: ${{ inputs.diario_id }}
+      SEARCH_DATE: ${{ inputs.data || '' }}
+      DIARIO_ID: ${{ inputs.diario_id || '1' }}
 
     steps:
       - name: Baixar repositorio
