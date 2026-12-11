@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Converte o relatório JSON do Busca IOMAT em planilha XLSX, sem reclassificar candidatos."""
+"""Gera planilha do Busca IOMAT separando atos das 17 ETECs e atos fora do escopo.
+Não altera o detector, as regras, os candidatos nem a classificação jurídica.
+"""
 from __future__ import annotations
 
 import argparse
@@ -13,126 +15,150 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
 
+HEADERS = [
+    "Data do Diário", "Diário", "Edição", "ID da edição",
+    "Número do ato CEE", "Classificação no radar", "Decisão identificada",
+    "Código ETEC", "Município da ETEC", "Curso técnico identificado",
+    "Páginas", "Evidência institucional", "Trecho do ato / evidência",
+    "Motivo da separação",
+]
+
+
 def _join(values: Any, key: str | None = None) -> str:
     if not isinstance(values, list):
         return ""
-    out = []
+    result = []
     for value in values:
-        if isinstance(value, dict):
-            item = value.get(key, "") if key else ""
-        else:
-            item = value
+        item = value.get(key, "") if isinstance(value, dict) and key else (
+            value if not isinstance(value, dict) else ""
+        )
         if item not in (None, ""):
-            out.append(str(item))
-    return "; ".join(dict.fromkeys(out))
+            result.append(str(item))
+    return "; ".join(dict.fromkeys(result))
 
 
 def _pages(candidate: dict[str, Any]) -> str:
-    pages = candidate.get("paginas_envolvidas") or []
-    vals = []
-    for p in pages:
-        if isinstance(p, dict):
-            printed = p.get("pagina_impressa")
-            physical = p.get("pagina_fisica_pdf")
-            val = f"impressa {printed}" if printed else ""
+    result = []
+    for page in candidate.get("paginas_envolvidas") or []:
+        if isinstance(page, dict):
+            printed = page.get("pagina_impressa")
+            physical = page.get("pagina_fisica_pdf")
+            label = f"impressa {printed}" if printed else ""
             if physical:
-                val += f" (PDF {physical})"
-            if val:
-                vals.append(val)
-    return "; ".join(dict.fromkeys(vals))
+                label += f" (PDF {physical})"
+            if label:
+                result.append(label)
+    return "; ".join(dict.fromkeys(result))
 
 
-def build_rows(report: dict[str, Any]) -> list[list[Any]]:
-    headers = [
-        "Data do Diário", "Diário", "Edição", "ID da edição",
-        "Número do ato CEE", "Status identificado", "Decisão identificada",
-        "Código ETEC", "Município de referência da ETEC",
-        "Cursos encontrados", "Páginas", "Evidência institucional",
-        "Trecho do ato / evidência",
+def _candidate_row(report: dict[str, Any], edition: dict[str, Any],
+                   candidate: dict[str, Any], reason: str) -> list[Any]:
+    evidence = candidate.get("etecs_evidencias") or []
+    courses = candidate.get("cursos_encontrados") or []
+    return [
+        report.get("data", ""),
+        (report.get("diario") or {}).get("nome", ""),
+        edition.get("numero_edicao", ""),
+        edition.get("edicao_id", ""),
+        candidate.get("numero_ato_cee", ""),
+        candidate.get("status", ""),
+        candidate.get("decisao_regulatoria", ""),
+        _join(evidence, "codigo"),
+        _join(evidence, "municipio_referencia"),
+        _join(courses, "expressao_original"),
+        _pages(candidate),
+        _join(evidence, "nivel_evidencia"),
+        (candidate.get("tipo_de_ato") or {}).get("trecho_evidencia", ""),
+        reason,
     ]
-    rows: list[list[Any]] = []
+
+
+def split_candidates(report: dict[str, Any]) -> tuple[list[list[Any]], list[list[Any]]]:
+    """A evidência institucional já emitida pelo detector define o vínculo ETEC.
+    Qualquer decisão (inclusive indeferimento) permanece na aba ETECs se houver
+    evidência de uma das 17 escolas. Candidatos sem evidência ETEC vão para fora
+    do escopo; não são apagados.
+    """
+    etec_rows = [HEADERS]
+    outside_rows = [HEADERS]
     for edition in report.get("resultados", []):
-        detection = edition.get("deteccao", {})
-        for candidate in detection.get("candidatos", []):
-            etec_evidence = candidate.get("etecs_evidencias") or []
-            courses = candidate.get("cursos_encontrados") or []
-            # Uma linha por candidato, mantendo todos os vínculos encontrados no texto.
-            rows.append([
-                report.get("data", ""),
-                (report.get("diario") or {}).get("nome", ""),
-                edition.get("numero_edicao", ""),
-                edition.get("edicao_id", ""),
-                candidate.get("numero_ato_cee", ""),
-                candidate.get("status", ""),
-                candidate.get("decisao_regulatoria", ""),
-                _join(etec_evidence, "codigo"),
-                _join(etec_evidence, "municipio_referencia"),
-                _join(courses, "expressao_original"),
-                _pages(candidate),
-                _join(etec_evidence, "nivel_evidencia"),
-                (candidate.get("tipo_de_ato") or {}).get("trecho_evidencia", ""),
-            ])
-    return [headers, *rows]
+        for candidate in (edition.get("deteccao") or {}).get("candidatos", []):
+            evidence = candidate.get("etecs_evidencias") or []
+            if evidence:
+                reason = "Vínculo com ETEC identificado pelo detector; manter no monitoramento."
+                etec_rows.append(_candidate_row(report, edition, candidate, reason))
+            else:
+                reason = (
+                    "Nenhuma evidência de vínculo com as 17 ETECs no resultado do detector; "
+                    "fora do escopo institucional deste radar."
+                )
+                outside_rows.append(_candidate_row(report, edition, candidate, reason))
+    return etec_rows, outside_rows
 
 
-def create_workbook(report: dict[str, Any], output: Path) -> int:
-    wb = Workbook()
-    ws = wb.active
-    ws.title = "Candidatos"
-    rows = build_rows(report)
+def _format_sheet(ws, rows: list[list[Any]], table_name: str) -> None:
     for row in rows:
         ws.append(row)
-
-    header_fill = PatternFill("solid", fgColor="17365D")
+    fill = PatternFill("solid", fgColor="17365D")
     for cell in ws[1]:
         cell.font = Font(color="FFFFFF", bold=True)
-        cell.fill = header_fill
+        cell.fill = fill
         cell.alignment = Alignment(vertical="center", wrap_text=True)
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = ws.dimensions
-    ws.row_dimensions[1].height = 32
-
-    widths = [15, 20, 12, 14, 18, 42, 24, 14, 28, 42, 28, 35, 100]
+    ws.row_dimensions[1].height = 34
+    widths = [15, 20, 12, 14, 18, 42, 24, 14, 28, 42, 28, 35, 100, 65]
     for index, width in enumerate(widths, 1):
         ws.column_dimensions[get_column_letter(index)].width = width
     for row in ws.iter_rows(min_row=2):
         for cell in row:
             cell.alignment = Alignment(vertical="top", wrap_text=True)
     if ws.max_row >= 2:
-        table = Table(displayName="CandidatosIOMAT", ref=ws.dimensions)
+        table = Table(displayName=table_name, ref=ws.dimensions)
         table.tableStyleInfo = TableStyleInfo(
             name="TableStyleMedium2", showFirstColumn=False,
             showLastColumn=False, showRowStripes=True, showColumnStripes=False
         )
         ws.add_table(table)
 
-    audit = wb.create_sheet("Resumo")
-    summary = [
+
+def create_workbook(report: dict[str, Any], output: Path) -> tuple[int, int]:
+    etec_rows, outside_rows = split_candidates(report)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Atos das ETECs"
+    _format_sheet(ws, etec_rows, "AtosETECs")
+    outside = wb.create_sheet("Fora do escopo")
+    _format_sheet(outside, outside_rows, "AtosForaEscopo")
+
+    summary = wb.create_sheet("Resumo")
+    summary_rows = [
         ["Campo", "Valor"],
         ["Data", report.get("data", "")],
         ["Status da execução", report.get("status", "")],
         ["Diário", (report.get("diario") or {}).get("nome", "")],
         ["Edições consultadas", report.get("edicoes_consultadas", "")],
         ["PDFs baixados", report.get("pdfs_baixados", "")],
-        ["Total de candidatos", report.get("total_candidatos", len(rows) - 1)],
+        ["Total de candidatos examinados", len(etec_rows) + len(outside_rows) - 2],
+        ["Atos vinculados às ETECs", len(etec_rows) - 1],
+        ["Candidatos fora do escopo", len(outside_rows) - 1],
         ["Erros", _join(report.get("erros", []))],
-        ["Sem planilha no relatório original", report.get("sem_planilha", "")],
         ["Observação", report.get("observacao", "")],
     ]
-    for row in summary:
-        audit.append(row)
-    for cell in audit[1]:
+    for row in summary_rows:
+        summary.append(row)
+    for cell in summary[1]:
         cell.font = Font(color="FFFFFF", bold=True)
-        cell.fill = header_fill
-    audit.column_dimensions["A"].width = 38
-    audit.column_dimensions["B"].width = 110
-    for row in audit.iter_rows():
+        cell.fill = PatternFill("solid", fgColor="17365D")
+    summary.column_dimensions["A"].width = 38
+    summary.column_dimensions["B"].width = 110
+    for row in summary.iter_rows():
         for cell in row:
             cell.alignment = Alignment(vertical="top", wrap_text=True)
 
     output.parent.mkdir(parents=True, exist_ok=True)
     wb.save(output)
-    return max(0, len(rows) - 1)
+    return len(etec_rows) - 1, len(outside_rows) - 1
 
 
 def main() -> int:
@@ -141,8 +167,8 @@ def main() -> int:
     parser.add_argument("--output", default="reports/planilha_atos.xlsx")
     args = parser.parse_args()
     report = json.loads(Path(args.input).read_text(encoding="utf-8"))
-    count = create_workbook(report, Path(args.output))
-    print(f"Planilha criada: {args.output} | candidatos registrados: {count}")
+    etecs, outside = create_workbook(report, Path(args.output))
+    print(f"Planilha criada: {args.output} | ETECs: {etecs} | fora do escopo: {outside}")
     return 0
 
 
