@@ -97,4 +97,3 @@ def split_candidates(report: dict[str, Any]) -> tuple[list[list[Any]], list[list
                     "Nenhuma evidência de vínculo com as 17 ETECs no resultado do detector; "
                     "fora do escopo institucional deste radar."
                 )
-
