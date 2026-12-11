@@ -3,14 +3,6 @@ name: Busca IOMAT - Atos das 17 ETECs
 on:
   workflow_dispatch:
     inputs:
-      modo:
-        description: 'Modo de pesquisa'
-        required: true
-        default: 'atos'
-        type: choice
-        options:
-          - atos
-          - termo
       data:
         description: 'Data da edição (AAAA-MM-DD ou DD/MM/AAAA). Vazio = hoje em Mato Grosso.'
         required: false
@@ -20,16 +12,6 @@ on:
         description: 'ID do Diário Oficial do Estado'
         required: true
         default: '1'
-        type: string
-      termo:
-        description: 'Usado somente no modo termo: nome ou expressão para localizar.'
-        required: false
-        default: 'ANDRESSA CERVIERI BONAPARTE'
-        type: string
-      pagina:
-        description: 'Usado somente no modo termo: página impressa esperada.'
-        required: false
-        default: '297'
         type: string
 
 permissions:
@@ -46,10 +28,7 @@ jobs:
     env:
       PYTHONUNBUFFERED: '1'
       TZ: America/Cuiaba
-      SEARCH_MODE: ${{ inputs.modo }}
       SEARCH_DATE: ${{ inputs.data }}
-      SEARCH_TERM: ${{ inputs.termo }}
-      SEARCH_PAGE: ${{ inputs.pagina }}
       DIARIO_ID: ${{ inputs.diario_id }}
 
     steps:
@@ -95,8 +74,10 @@ jobs:
           mkdir -p reports
 
           args=(
-            --modo "$SEARCH_MODE"
+            --modo atos
             --diario-id "$DIARIO_ID"
+            --regras regras_atos.json
+            --etecs etecs_mt.json
             --output reports/resultado.json
           )
 
@@ -104,23 +85,17 @@ jobs:
             args+=(--data "$SEARCH_DATE")
           fi
 
-          if [[ "$SEARCH_MODE" == "termo" ]]; then
-            args+=(--termo "$SEARCH_TERM" --pagina "$SEARCH_PAGE")
-          else
-            args+=(--regras regras_atos.json --etecs etecs_mt.json)
-          fi
-
           python main.py "${args[@]}"
 
       - name: Gerar planilha Excel com todos os candidatos encontrados
-        if: success() && inputs.modo == 'atos'
+        if: success()
         run: |
           set -euo pipefail
           DATA_RELATORIO="$(python -c "import json; print(json.load(open('reports/resultado.json', encoding='utf-8')).get('data', 'sem-data'))")"
           python gerar_planilha.py --input reports/resultado.json --output "reports/planilha_atos_${DATA_RELATORIO}.xlsx"
 
       - name: Salvar planilha no proprio repositorio GitHub
-        if: success() && inputs.modo == 'atos'
+        if: success()
         run: |
           set -euo pipefail
           DATA_RELATORIO="$(python -c "import json; print(json.load(open('reports/resultado.json', encoding='utf-8')).get('data', 'sem-data'))")"
@@ -135,7 +110,7 @@ jobs:
           fi
 
       - name: Enviar candidatos para Google Sheets
-        if: success() && inputs.modo == 'atos'
+        if: success()
         env:
           IOMAT_WEBHOOK_URL: ${{ secrets.IOMAT_WEBHOOK_URL }}
           IOMAT_WEBHOOK_TOKEN: ${{ secrets.IOMAT_WEBHOOK_TOKEN }}
